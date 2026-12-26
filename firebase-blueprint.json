@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "Service": {
+      "title": "Service",
+      "description": "Primary digital service offering displayed publicly and managed by the administrator.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9-]+$" },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "features": { "type": "array", "description": "Up to 20 feature strings" },
+        "visualType": { "type": "string", "enum": ["fullstack", "ecommerce", "business"] },
+        "displayOrder": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "description", "features", "visualType", "displayOrder", "published", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Portfolio project concept or prototype entry displayed on the public site when published.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1600 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["CONCEPT", "PROTOTYPE", "IN DEVELOPMENT", "DEPLOYED"] },
+        "technologies": { "type": "array", "description": "Up to 16 technology labels" },
+        "projectUrl": { "type": "string", "maxLength": 300 },
+        "visualType": { "type": "string", "enum": ["ethikko", "csl", "emberon", "custom"] },
+        "coverImageUrl": { "type": "string", "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "category", "status", "technologies", "visualType", "featured", "published", "createdAt", "updatedAt"]
+    },
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Editable copy for the public homepage and about section.",
+      "type": "object",
+      "properties": {
+        "heroHeadline": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "heroDescription": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "aboutTitle": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "aboutDescription": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "githubUrl": { "type": "string", "maxLength": 300 },
+        "linkedinUrl": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["heroHeadline", "heroDescription", "aboutTitle", "aboutDescription", "updatedAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Private project inquiry submitted by a prospective client.",
+      "type": "object",
+      "properties": {
+        "inquiryNumber": { "type": "string", "minLength": 10, "maxLength": 24, "pattern": "^NEX-[0-9]{4}-[A-Z0-9]{4,10}$" },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "serviceCategory": { "type": "string", "enum": ["Full-Stack Web Development", "E-Commerce Development", "Business Websites & Digital Solutions", "Other / Custom Requirements"] },
+        "projectTitle": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "projectDescription": { "type": "string", "minLength": 15, "maxLength": 3000 },
+        "requirements": { "type": "string", "minLength": 3, "maxLength": 2000 },
+        "estimatedBudget": { "type": "string", "maxLength": 80 },
+        "timeframe": { "type": "string", "maxLength": 80 },
+        "additionalInfo": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["NEW", "UNDER REVIEW", "ACCEPTED", "IN PROGRESS", "COMPLETED", "REJECTED", "CANCELLED"] },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inquiryNumber", "clientName", "email", "serviceCategory", "projectTitle", "projectDescription", "requirements", "status", "archived", "createdAt", "updatedAt"]
+    },
+    "InquiryNote": {
+      "title": "InquiryNote",
+      "description": "Internal admin note or communication log attached to an inquiry.",
+      "type": "object",
+      "properties": {
+        "inquiryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "note": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "entryType": { "type": "string", "enum": ["NOTE", "COMMUNICATION"] },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inquiryId", "note", "entryType", "authorUid", "createdAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Private client directory record managed by the administrator.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Administrative notification history item.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 600 },
+        "type": { "type": "string", "enum": ["NEW_INQUIRY", "STATUS_CHANGE", "ADMIN_ACTION", "SYSTEM"] },
+        "inquiryId": { "type": "string", "maxLength": 128 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "type", "isRead", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only audit trail entry for administrative actions.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "actorEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "target": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "details": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "actorEmail", "actorUid", "target", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Optional allowlisted administrator document keyed by UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Publicly readable when published; writable only by authorized admin."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Publicly readable when published; writable only by authorized admin."
+    },
+    "/siteContent/{sectionId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Publicly readable homepage/about copy; writable only by authorized admin."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Visitors may create validated inquiries with status NEW; strictly admin-only read, list, update, delete."
+    },
+    "/inquiries/{inquiryId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/InquiryNote" },
+      "description": "Internal admin notes and communication history; strictly admin-only with parent Master Gate."
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Private client directory containing PII; strictly admin-only."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Admin dashboard notifications; strictly admin-only."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only admin audit logs; admin read and create only, immutable after creation."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin allowlist lookup; read own doc only, zero client writes."
+    }
+  }
+}

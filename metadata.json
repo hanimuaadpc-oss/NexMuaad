@@ -1,0 +1,6 @@
+{
+  "name": "NEXMUAAD",
+  "description": "Digital solutions studio by Haani Muaad. Full-stack web development, e-commerce engineering, custom business platforms, project inquiry management, and protected administrative console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

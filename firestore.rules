@@ -1,0 +1,288 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'highgearcomputers@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalSafeUrl(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() == 0)
+        || (data[field] is string && data[field].size() <= maxLen && data[field].matches('^https?://[^\\s]+$'));
+    }
+
+    function isStringList(listVal, maxItems, maxFirstLen) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= maxFirstLen));
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidService(data) {
+      return data.keys().hasAll(['title', 'slug', 'description', 'features', 'visualType', 'displayOrder', 'published', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'slug', 'description', 'features', 'visualType', 'displayOrder', 'published', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64 && data.slug.matches('^[a-z0-9-]+$')
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1000
+        && isStringList(data.features, 20, 140)
+        && data.visualType in ['fullstack', 'ecommerce', 'business']
+        && data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 100
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['title', 'description', 'category', 'status', 'technologies', 'visualType', 'featured', 'published', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'category', 'status', 'technologies', 'projectUrl', 'visualType', 'coverImageUrl', 'featured', 'published', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1600
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && data.status in ['CONCEPT', 'PROTOTYPE', 'IN DEVELOPMENT', 'DEPLOYED']
+        && isStringList(data.technologies, 16, 60)
+        && isOptionalSafeUrl(data, 'projectUrl', 300)
+        && data.visualType in ['ethikko', 'csl', 'emberon', 'custom']
+        && isOptionalSafeUrl(data, 'coverImageUrl', 500)
+        && data.featured is bool
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll(['heroHeadline', 'heroDescription', 'aboutTitle', 'aboutDescription', 'updatedAt'])
+        && data.keys().hasOnly(['heroHeadline', 'heroDescription', 'aboutTitle', 'aboutDescription', 'contactEmail', 'githubUrl', 'linkedinUrl', 'updatedAt'])
+        && data.heroHeadline is string && data.heroHeadline.size() >= 4 && data.heroHeadline.size() <= 160
+        && data.heroDescription is string && data.heroDescription.size() >= 10 && data.heroDescription.size() <= 600
+        && data.aboutTitle is string && data.aboutTitle.size() >= 4 && data.aboutTitle.size() <= 160
+        && data.aboutDescription is string && data.aboutDescription.size() >= 10 && data.aboutDescription.size() <= 1200
+        && isOptionalString(data, 'contactEmail', 160)
+        && isOptionalSafeUrl(data, 'githubUrl', 300)
+        && isOptionalSafeUrl(data, 'linkedinUrl', 300)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['inquiryNumber', 'clientName', 'email', 'serviceCategory', 'projectTitle', 'projectDescription', 'requirements', 'status', 'archived', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['inquiryNumber', 'clientName', 'email', 'phone', 'businessName', 'serviceCategory', 'projectTitle', 'projectDescription', 'requirements', 'estimatedBudget', 'timeframe', 'additionalInfo', 'status', 'archived', 'createdAt', 'updatedAt'])
+        && data.inquiryNumber is string && data.inquiryNumber.size() >= 10 && data.inquiryNumber.size() <= 24 && data.inquiryNumber.matches('^NEX-[0-9]{4}-[A-Z0-9]{4,10}$')
+        && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160 && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && isOptionalString(data, 'phone', 40)
+        && isOptionalString(data, 'businessName', 120)
+        && data.serviceCategory in ['Full-Stack Web Development', 'E-Commerce Development', 'Business Websites & Digital Solutions', 'Other / Custom Requirements']
+        && data.projectTitle is string && data.projectTitle.size() >= 3 && data.projectTitle.size() <= 160
+        && data.projectDescription is string && data.projectDescription.size() >= 15 && data.projectDescription.size() <= 3000
+        && data.requirements is string && data.requirements.size() >= 3 && data.requirements.size() <= 2000
+        && isOptionalString(data, 'estimatedBudget', 80)
+        && isOptionalString(data, 'timeframe', 80)
+        && isOptionalString(data, 'additionalInfo', 1500)
+        && data.status in ['NEW', 'UNDER REVIEW', 'ACCEPTED', 'IN PROGRESS', 'COMPLETED', 'REJECTED', 'CANCELLED']
+        && data.archived is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiryNote(data, inquiryId) {
+      return data.keys().hasAll(['inquiryId', 'note', 'entryType', 'authorUid', 'createdAt'])
+        && data.keys().hasOnly(['inquiryId', 'note', 'entryType', 'authorUid', 'createdAt'])
+        && data.inquiryId is string && data.inquiryId == inquiryId && isValidId(data.inquiryId)
+        && data.note is string && data.note.size() >= 1 && data.note.size() <= 2000
+        && data.entryType in ['NOTE', 'COMMUNICATION']
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidClient(data) {
+      return data.keys().hasAll(['name', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'email', 'phone', 'businessName', 'notes', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160 && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && isOptionalString(data, 'phone', 40)
+        && isOptionalString(data, 'businessName', 120)
+        && isOptionalString(data, 'notes', 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['title', 'message', 'type', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['title', 'message', 'type', 'inquiryId', 'isRead', 'createdAt'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 600
+        && data.type in ['NEW_INQUIRY', 'STATUS_CHANGE', 'ADMIN_ACTION', 'SYSTEM']
+        && isOptionalString(data, 'inquiryId', 128)
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['action', 'actorEmail', 'actorUid', 'target', 'createdAt'])
+        && data.keys().hasOnly(['action', 'actorEmail', 'actorUid', 'target', 'details', 'createdAt'])
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 120
+        && data.actorEmail is string && data.actorEmail.size() >= 5 && data.actorEmail.size() <= 160 && data.actorEmail == request.auth.token.email
+        && data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 && data.actorUid == request.auth.uid
+        && data.target is string && data.target.size() >= 1 && data.target.size() <= 200
+        && isOptionalString(data, 'details', 600)
+        && data.createdAt is timestamp;
+    }
+
+    // ---------- Connection Check Sentinel (Read-only, empty doc) ----------
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // ---------- Admin Allowlist (No client writes) ----------
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // ---------- Public Services ----------
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isAdmin() && isValidId(serviceId) && isValidService(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(serviceId) && isValidService(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'slug', 'description', 'features', 'visualType', 'displayOrder', 'published', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    // ---------- Public Projects Portfolio ----------
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isAdmin() && isValidId(projectId) && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(projectId) && isValidProject(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'status', 'technologies', 'projectUrl', 'visualType', 'coverImageUrl', 'featured', 'published', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // ---------- Editable Website Content ----------
+    match /siteContent/{sectionId} {
+      allow get: if isValidId(sectionId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(sectionId) && isValidSiteContent(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(sectionId) && isValidSiteContent(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['heroHeadline', 'heroDescription', 'aboutTitle', 'aboutDescription', 'contactEmail', 'githubUrl', 'linkedinUrl', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // ---------- Project Inquiries (Public create NEW only; Admin read/manage) ----------
+    match /inquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'NEW'
+        && incoming().archived == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(inquiryId) && isValidInquiry(incoming())
+        && incoming().inquiryNumber == existing().inquiryNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'archived', 'updatedAt', 'estimatedBudget', 'timeframe', 'phone', 'businessName', 'additionalInfo']);
+      allow delete: if isAdmin() && isValidId(inquiryId);
+
+      // Master Gate on internal notes subcollection
+      match /notes/{noteId} {
+        allow get: if isAdmin() && isValidId(inquiryId) && isValidId(noteId)
+          && exists(/databases/$(database)/documents/inquiries/$(inquiryId));
+        allow list: if isAdmin() && isValidId(inquiryId)
+          && exists(/databases/$(database)/documents/inquiries/$(inquiryId));
+        allow create: if isAdmin() && isValidId(inquiryId) && isValidId(noteId)
+          && isValidInquiryNote(incoming(), inquiryId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/inquiries/$(inquiryId));
+        allow update: if isAdmin() && isValidId(inquiryId) && isValidId(noteId)
+          && isValidInquiryNote(incoming(), inquiryId)
+          && incoming().inquiryId == existing().inquiryId
+          && incoming().authorUid == existing().authorUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['note', 'entryType'])
+          && exists(/databases/$(database)/documents/inquiries/$(inquiryId));
+        allow delete: if isAdmin() && isValidId(inquiryId) && isValidId(noteId)
+          && exists(/databases/$(database)/documents/inquiries/$(inquiryId));
+      }
+    }
+
+    // ---------- Private Client Directory ----------
+    match /clients/{clientId} {
+      allow get: if isAdmin() && isValidId(clientId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(clientId) && isValidClient(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(clientId) && isValidClient(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'phone', 'businessName', 'notes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(clientId);
+    }
+
+    // ---------- Admin Notifications ----------
+    match /notifications/{notificationId} {
+      allow get: if isAdmin() && isValidId(notificationId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(notificationId) && isValidNotification(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(notificationId) && isValidNotification(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+
+    // ---------- Append-Only Admin Audit Logs ----------
+    match /auditLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidAuditLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

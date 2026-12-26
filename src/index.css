@@ -1,0 +1,131 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* NEXMUAAD Locked Brand Palette (from Brand Guidelines PDF) */
+  --color-nex-green: #8AF500;
+  --color-nex-green-deep: #3D7000;
+  --color-nex-ink: #0E0F10;
+  --color-nex-purple: #7D00FF;
+  --color-nex-purple-soft: #B085FF;
+  --color-nex-snow: #F5F5F7;
+  --color-nex-night: #08080A;
+
+  /* Typography */
+  --font-logo: "Michroma", sans-serif;
+  --font-sans: "Space Grotesk", sans-serif;
+  --font-mono: "Share Tech Mono", monospace;
+}
+
+:root {
+  color-scheme: light;
+  --bg-main: #FFFFFF;
+  --bg-secondary: #F5F8F1;
+  --bg-elevated: #FFFFFF;
+  --border-subtle: #E2E8DA;
+  --border-strong: #C9D5BA;
+  --text-main: #0E0F10;
+  --text-muted: #4A5244;
+  --accent-fill: #8AF500;
+  --accent-fill-hover: #7AE000;
+  --accent-on-fill: #0E0F10;
+  --accent-text: #3D7000;
+  --grid-line: rgba(14, 15, 16, 0.055);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg-main: #08080A;
+  --bg-secondary: #12101A;
+  --bg-elevated: #14111D;
+  --border-subtle: #2A2136;
+  --border-strong: #423357;
+  --text-main: #F5F5F7;
+  --text-muted: #A9A2B8;
+  --accent-fill: #7D00FF;
+  --accent-fill-hover: #6C00DE;
+  --accent-on-fill: #FFFFFF;
+  --accent-text: #B085FF;
+  --grid-line: rgba(176, 133, 255, 0.075);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: "Space Grotesk", sans-serif;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  transition: background-color 220ms ease, color 220ms ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+.font-logo {
+  font-family: "Michroma", sans-serif;
+}
+
+.font-mono-tech {
+  font-family: "Share Tech Mono", monospace;
+}
+
+.bg-tech-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.surface-main {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+}
+
+.surface-secondary {
+  background-color: var(--bg-secondary);
+}
+
+.surface-elevated {
+  background-color: var(--bg-elevated);
+}
+
+.border-theme {
+  border-color: var(--border-subtle);
+}
+
+.text-theme-muted {
+  color: var(--text-muted);
+}
+
+.text-accent {
+  color: var(--accent-text);
+}
+
+.btn-primary {
+  background-color: var(--accent-fill);
+  color: var(--accent-on-fill);
+  font-weight: 600;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.btn-primary:hover {
+  background-color: var(--accent-fill-hover);
+}
+
+.btn-primary:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
